@@ -2,52 +2,101 @@
 #include <memory>
 #include <cmath>
 #include <cstdio>
+#include <sstream>
+#include <fstream>
+#include <iostream>
+#include <algorithm>
 #include <stdexcept>
 
-#include "Gateway.h"
+#include "Macro.h"
+#include "Job.h"
 #include "HartreeFockKohnSham.h"
-//#include "Localization/Localize.h"
 
-#define Round(x) (int)( isInt(x) ? std::lround(x) : std::floor(x) )
-#define __Bad_Input__ throw std::runtime_error("Something wrong in the input file!")
+std::string inputName;
+std::string baseName;
+std::string path;
+int nthreads = 1;
+
+int readNumThreads(){
+	std::ifstream file(inputName);
+	std::string thisline;
+	bool found = 0;
+	int nthreads = 1;
+	while ( std::getline(file, thisline) && ! found ){
+		__To_Upper__(thisline);
+		if ( thisline == "NTHREADS" ){
+			found = 1;
+			std::getline(file, thisline);
+			if ( thisline.length() == 0 ) throw std::runtime_error("Missing nthreads!");
+			std::stringstream ss(thisline);
+			ss >> nthreads;
+		}
+	}
+	if ( nthreads < 0 ) throw std::runtime_error("Invalid number of threads!");
+	return nthreads;
+}
+
+std::string readJobType(){
+	std::ifstream file(inputName);
+	std::string thisline;
+	bool found = 0;
+	std::string jobtype = "SCF";
+	while ( std::getline(file, thisline) && ! found ){
+		__To_Upper__(thisline);
+		if ( thisline == "JOBTYPE" ){
+			found = 1;
+			std::getline(file, thisline);
+			__To_Upper__(thisline);
+			if ( thisline.length() == 0 ) throw std::runtime_error("Missing job type!");
+			std::stringstream ss(thisline);
+			ss >> jobtype;
+		}
+	}
+	return jobtype;
+}
+
+int readDerivative(){
+	std::ifstream file(inputName);
+	std::string thisline;
+	bool found = 0;
+	double order = 0;
+	while ( std::getline(file, thisline) && ! found ){
+		__To_Upper__(thisline);
+		if ( thisline == "DERIVATIVE" ){
+			found = 1;
+			std::getline(file, thisline);
+			if ( thisline.length() == 0 ) throw std::runtime_error("Missing derivative!");
+			std::stringstream ss(thisline);
+			ss >> order;
+		}
+	}
+	if ( order < 0 ) throw std::runtime_error("Invalid order of derivative!");
+	return order;
+}
 
 int main(int /*argc*/, char* argv[]){
 	std::printf("*** Chinium started ***\n");
 	if ( !std::getenv("CHINIUM_PATH") ) throw std::runtime_error("Environment variable CHINIUM_PATH is not set!");
-	const std::string path = std::getenv("CHINIUM_PATH");
+	path = std::getenv("CHINIUM_PATH");
 	std::printf("Environment variable CHINIUM_PATH is %s. Check whether it is correct.\n", path.c_str());
 
 	// File names
-	std::string inp = argv[1];
-	std::string job_name = inp;
-	size_t suffix_pos = inp.find_last_of('.');
-	if ( suffix_pos != std::string::npos ) job_name = job_name.substr(0, suffix_pos);
+	inputName = argv[1];
+	size_t suffix_pos = inputName.find_last_of('.');
+	if ( suffix_pos != std::string::npos ) baseName = inputName.substr(0, suffix_pos);
+
+	// Number of threads
+	nthreads = readNumThreads();
 
 	// Determinining the job type
-	const std::string jobtype = ReadJobType(inp);
-	const int wfntype = ReadWfnType(inp);
-	const double temperature = ReadTemperature(inp);
+	const std::string jobtype = readJobType();
 	std::unique_ptr<Job> job;
-	if ( jobtype == "SCF" ){
-		if ( wfntype == 0 ){
-			if ( temperature == 0 ) job = std::make_unique<R_SCF>(inp);
-			else if ( temperature > 0 ) job = std::make_unique<RGC_SCF>(inp);
-			else __Bad_Input__;
-		}else if ( wfntype == 1 ){
-			if ( temperature == 0 ) job = std::make_unique<U_SCF>(inp);
-			else if ( temperature > 0 ) job = std::make_unique<UGC_SCF>(inp);
-			else __Bad_Input__;
-		}else __Bad_Input__;
-	}else if ( jobtype == "TWODET" && wfntype == 0 ){
-		job = std::make_unique<TwoDet>(inp);
-	//}else if ( jobtype == "LOCALIZATION" ){
-	//	if ( wfntype == 0 ) job = std::make_unique<R_Localization>(inp);
-	//	else if ( wfntype == 1 ) job = std::make_unique<U_Localization>(inp);
-	//	else __Bad_Input__;
-	}else __Bad_Input__;
+	if ( jobtype == "SCF" ) job = std::make_unique<SCF>();
+	else if ( jobtype == "GCSCF" ) job = std::make_unique<GCSCF>();
+	else throw std::runtime_error("Unsupported job type!");
 
 	// Running the job
-	const int derivative = ReadDerivative(inp);
+	const int derivative = readDerivative();
 	if ( derivative >= 0 ){
 		job->Calculate0();
 		job->PostProcess0();

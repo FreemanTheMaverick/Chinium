@@ -1,46 +1,37 @@
 #pragma once
 
 #include <Eigen/Core>
+#include <array>
 #include <string>
 #include <memory>
 #include <libmwfn.h>
 
 #include "../Macro.h"
+#include "../Job.h"
 #include "../Integral.h"
 #include "../Grid.h"
 #include "../ExchangeCorrelation.h"
 
-class SCF{ public:
-	double Energy = 0;
-	EigenMatrix Gradient = EigenZero(0, 0);
-	EigenMatrix Hessian = EigenZero(0, 0);
+extern const std::array<int, 3> Occ;
 
-	int nthreads = 1;
+class SCF : public Job{ public:
+	int wfntype = 0;
+	int twodettype = 0;
+	double Coupling = 0;
+	std::array<int, 3> Norbs;
+	std::vector<std::vector<Eigen::MatrixXd>> lowers;
+	std::shared_ptr<Int2C1E> int2c1e;
 	std::shared_ptr<Int4C2E> int4c2e;
 	ExchangeCorrelation xc;
-	Grid grid;
-	std::string scftype = "DIIS";
-	int stable = 0; // The number of eigenpairs requested in stability check
-	SCF(std::string inp, libmwfn::Mwfn& mwfn, Int2C1E& int2c1e);
+	Grid grid, grid2;
+	SCF();
+	std::vector<Eigen::MatrixXd> couple(std::vector<Eigen::MatrixXd> mats) const;
+	std::vector<Eigen::VectorXd> couple(std::vector<Eigen::VectorXd> vecs) const;
+	std::vector<Eigen::MatrixXd> decouple(std::vector<Eigen::MatrixXd> mat) const;
+	virtual void Calculate0() override;
+	virtual void PostProcess0() override;
+	virtual void Calculate1() override;
+	virtual void PostProcess1() override;
+	virtual void Calculate2() override;
+	virtual void PostProcess2() override;
 };
-
-#define __PostProcess0__(quantity)\
-	std::printf("Total SCF %s: %17.10f\n", #quantity, Energy);\
-	mwfn.PrintOrbitals();\
-	const std::string mwfnname = basename + ".mwfn";\
-	std::printf("Exporting wavefunction information to %s ...\n", mwfnname.c_str());\
-	mwfn.Export(mwfnname);
-
-#define __PostProcess1__\
-	std::printf("Total nuclear gradient:\n");\
-	for ( int iatom = 0; iatom < mwfn.getNumCenters(); iatom++ )\
-		std::printf("| %3d  %2s  % 10.17f  % 10.17f  % 10.17f\n", iatom, mwfn.Centers[iatom].getSymbol().c_str(), Gradient(iatom, 0), Gradient(iatom, 1), Gradient(iatom, 2));
-
-#define __PostProcess2__\
-	std::printf("Total nuclear hessian:\n");\
-	for ( int xpert = 0; xpert < mwfn.getNumCenters() * 3; xpert++ ){\
-		std::printf("|");\
-		for (int ypert = 0; ypert <= xpert; ypert++ )\
-			std::printf(" % f", Hessian(xpert, ypert));\
-		std::printf("\n");\
-	}

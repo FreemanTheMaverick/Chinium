@@ -7,3 +7,7 @@
 
 #define Diag(X) (X).diagonal().asDiagonal()
 #define Dot(X, Y) ( (X).transpose() * (Y) ).trace()
+
+#define __To_Upper__(str){ \
+	std::transform(str.begin(), str.end(), str.begin(), ::toupper); \
+}
