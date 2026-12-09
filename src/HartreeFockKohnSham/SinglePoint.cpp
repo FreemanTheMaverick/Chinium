@@ -13,6 +13,7 @@
 #include "SelfConsistentField.h"
 #include "Objective.h"
 #include "Constraint.h"
+#include "DIIS.h"
 
 EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix K, EigenMatrix L, EigenMatrix SV){
 	EigenMatrix Omega = U.transpose() * SV;
@@ -99,6 +100,27 @@ void SCF::Calculate0(){
 	std::vector<Eigen::VectorXd> types(Zs.size(), Eigen::VectorXd::Zero(mwfn.getNumBasis()));
 	const std::string scftype = readSCF(); 
 	if ( scftype == "DIIS" ){
+		if ( mwfn.Wfntype == 0 && ( Norbs[1] != 0 || Norbs[2] != 0 || twodettype != 0 ) )
+			throw std::runtime_error("DIIS is not implemented for restricted open-shell or two-determinant SCF!");
+		auto [diis_energy, diis_epsilons, diis_orbitals] = RunSCFDIIS(this, Zs, 1);
+		scf_energy = diis_energy;
+		epss = diis_epsilons;
+		Zs = diis_orbitals;
+		if ( mwfn.Wfntype == 0 ){
+			occs[0].head(Norbs[0]).setConstant(2);
+			occs[0].segment(Norbs[0], Norbs[1] + Norbs[2]).setConstant(1);
+			occs[0].tail(mwfn.getNumBasis() - Norbs[0] - Norbs[1] - Norbs[2]).setConstant(0);
+			types[0].head(Norbs[0]).setConstant(0);
+			types[0].segment(Norbs[0], Norbs[1]).setConstant(1);
+			types[0].segment(Norbs[0] + Norbs[1], Norbs[2]).setConstant(2);
+			types[0].tail(mwfn.getNumBasis() - Norbs[0] - Norbs[1] - Norbs[2]).setConstant(0);
+		}else{
+			for ( int spin = 1; spin < 3; spin++ ){
+				occs[spin - 1].head(Norbs[spin]).setConstant(1);
+				occs[spin - 1].tail(mwfn.getNumBasis() - Norbs[spin]).setConstant(0);
+				types[spin - 1].setConstant(spin);
+			}
+		}
 	}else{
 		std::unique_ptr<ObjBase> obj;
 		if (scftype == "LBFGS")
@@ -179,7 +201,7 @@ void SCF::Calculate0(){
 	}
 
 	// Stability analysis
-	int stable = readStable();
+	const int stable = readStable();
 	if ( stable == 0 ) return;
 	auto obj = std::make_unique<ObjNewton>(this);
 	__Make_Iterate__
