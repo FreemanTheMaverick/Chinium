@@ -7,6 +7,8 @@
 
 #include "Determinant.h"
 
+namespace HartreeFockKohnSham{
+
 class Cons0: public Maniverse::Function{ public:
 	std::array<int, 3> Norbs;
 	int nbasis = 0;
@@ -38,3 +40,5 @@ class Cons12: public Maniverse::Function{ public:
 
 	std::vector<Eigen::MatrixXd> Hessian(std::vector<Eigen::MatrixXd> dCs_) const override;
 };
+
+} // namespace HartreeFockKohnSham

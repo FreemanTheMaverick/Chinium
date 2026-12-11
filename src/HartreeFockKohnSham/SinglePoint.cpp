@@ -15,13 +15,17 @@
 #include "Constraint.h"
 #include "DIIS.h"
 
-EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix K, EigenMatrix L, EigenMatrix SV){
+namespace HartreeFockKohnSham{
+
+static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix K, EigenMatrix L, EigenMatrix SV){
 	EigenMatrix Omega = U.transpose() * SV;
 	Omega = Omega.cwiseProduct(K);
 	EigenMatrix Kappa = Uperp.transpose() * SV;
 	Kappa = Kappa.cwiseProduct(L);
 	return ( U * Omega + Uperp * Kappa ).eval();
 }
+
+} // namespace HartreeFockKohnSham
 
 #define __R_Precon__(_P_, _K_, _L_){\
 	if ( mwfn.Wfntype == 0 ) M._P_ = [scf = this, this_obj, bp = M.BlockParameters](Eigen::VectorXd V){\
@@ -78,6 +82,7 @@ EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix K, Eige
 	Maniverse::Iterate M(*obj, flags, lower_ptrs);
 
 void SCF::Calculate0(){
+	using namespace HartreeFockKohnSham;
 	Job::Calculate0();
 
 	const double nuc_nuc_energy = std::get<0>(mwfn.NuclearRepulsion());

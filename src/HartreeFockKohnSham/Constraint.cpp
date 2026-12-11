@@ -70,6 +70,8 @@ std::vector<Eigen::MatrixXd> ObjDeterminant::Hessian(std::vector<Eigen::MatrixXd
 	return { Eigen::MatrixXd::Zero(C0.rows(), C0.cols()) };
 }
 
+namespace HartreeFockKohnSham{
+
 Cons0::Cons0(
 	std::array<int, 3> Norbs,
 	Eigen::MatrixXd overlap,
@@ -198,3 +200,5 @@ std::vector<Eigen::MatrixXd> Cons12::Hessian(std::vector<Eigen::MatrixXd> dCs_) 
 	cons_hess.rightCols(1) += Gb.rightCols(1);
 	return std::vector<Eigen::MatrixXd>{ cons_hess };
 }
+
+} // namespace HartreeFockKohnSham

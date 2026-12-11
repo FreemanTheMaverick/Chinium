@@ -7,6 +7,8 @@
 #include "AugmentedRoothaanHall.h"
 #include "Objective.h"
 
+namespace HartreeFockKohnSham{
+
 ObjBase::ObjBase(SCF* scf): scf(scf){
 	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(scf->int2c1e->Overlap);
 	Ssqrt = es.operatorSqrt();
@@ -207,7 +209,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 	}
 }
 
-std::function<double (double)> SafeInverse = [](double x){
+static std::function<double (double)> SafeInverse = [](double x){
 	return x == 0 ? 0 : 1. / x;
 };
 
@@ -321,3 +323,5 @@ std::vector<Eigen::MatrixXd> ObjARH::DensityHessian(std::vector<Eigen::MatrixXd>
 	}
 	return dFs;
 }
+
+} // namespace HartreeFockKohnSham
