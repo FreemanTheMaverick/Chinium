@@ -7,6 +7,8 @@
 #include "SelfConsistentField.h"
 #include "AugmentedRoothaanHall.h"
 
+namespace HartreeFockKohnSham{
+
 class ObjBase: public Maniverse::Function{ public:
 	Eigen::MatrixXd Ssqrt;
 	Eigen::MatrixXd Ssqrtinv;
@@ -56,3 +58,5 @@ class ObjARH : public ObjNewtonBase{ public:
 
     std::vector<Eigen::MatrixXd> DensityHessian(std::vector<Eigen::MatrixXd> dDs) const override;
 };
+
+} // namespace HartreeFockKohnSham
