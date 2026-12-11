@@ -102,7 +102,7 @@ void SCF::Calculate0(){
 	if ( scftype == "DIIS" ){
 		if ( mwfn.Wfntype == 0 && ( Norbs[1] != 0 || Norbs[2] != 0 || twodettype != 0 ) )
 			throw std::runtime_error("DIIS is not implemented for restricted open-shell or two-determinant SCF!");
-		auto [diis_energy, diis_epsilons, diis_orbitals] = RunSCFDIIS(this, Zs, 1);
+		auto [diis_energy, diis_epsilons, diis_orbitals] = DIIS_SCF(this, Zs, 1);
 		scf_energy = diis_energy;
 		epss = diis_epsilons;
 		Zs = diis_orbitals;

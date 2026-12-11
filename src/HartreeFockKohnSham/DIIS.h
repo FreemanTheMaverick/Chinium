@@ -6,7 +6,7 @@
 
 class SCF;
 
-std::tuple<double, std::vector<Eigen::VectorXd>, std::vector<Eigen::MatrixXd>> RunSCFDIIS(
+std::tuple<double, std::vector<Eigen::VectorXd>, std::vector<Eigen::MatrixXd>> DIIS_SCF(
 	SCF* scf,
 	const std::vector<Eigen::MatrixXd>& initial_orbitals,
 	int output = 1
