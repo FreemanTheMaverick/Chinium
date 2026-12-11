@@ -11,6 +11,7 @@
 #include "Macro.h"
 #include "Job.h"
 #include "HartreeFockKohnSham.h"
+#include "GrandCanonical.h"
 
 std::string inputName;
 std::string baseName;

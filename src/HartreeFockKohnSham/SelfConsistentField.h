@@ -24,6 +24,10 @@ class SCF : public Job{ public:
 	std::shared_ptr<Int4C2E> int4c2e;
 	ExchangeCorrelation xc;
 	Grid grid, grid2;
+
+	std::vector<Eigen::VectorXd> dEs; // For data reuse in GC-DFT
+	std::vector<Eigen::MatrixXd> dFs;
+
 	SCF();
 	std::vector<Eigen::MatrixXd> couple(std::vector<Eigen::MatrixXd> mats) const;
 	std::vector<Eigen::VectorXd> couple(std::vector<Eigen::VectorXd> vecs) const;
@@ -31,7 +35,5 @@ class SCF : public Job{ public:
 	virtual void Calculate0() override;
 	virtual void PostProcess0() override;
 	virtual void Calculate1() override;
-	virtual void PostProcess1() override;
 	virtual void Calculate2() override;
-	virtual void PostProcess2() override;
 };
