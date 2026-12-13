@@ -84,6 +84,8 @@ static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix 
 void SCF::Calculate0(){
 	using namespace HartreeFockKohnSham;
 	Job::Calculate0();
+	const std::string scftype = readSCF();
+	if ( scftype == "DRY" ) return;
 
 	const double nuc_nuc_energy = std::get<0>(mwfn.NuclearRepulsion());
 
@@ -103,7 +105,6 @@ void SCF::Calculate0(){
 	std::vector<Eigen::VectorXd> epss(Zs.size(), Eigen::VectorXd::Zero(mwfn.getNumBasis()));
 	std::vector<Eigen::VectorXd> occs(Zs.size(), Eigen::VectorXd::Zero(mwfn.getNumBasis()));
 	std::vector<Eigen::VectorXd> types(Zs.size(), Eigen::VectorXd::Zero(mwfn.getNumBasis()));
-	const std::string scftype = readSCF(); 
 	if ( scftype == "DIIS" ){
 		if ( mwfn.Wfntype == 0 && ( Norbs[1] != 0 || Norbs[2] != 0 || twodettype != 0 ) )
 			throw std::runtime_error("DIIS is not implemented for restricted open-shell or two-determinant SCF!");

@@ -188,7 +188,7 @@ int readRO(){
 	std::ifstream file(inputName);
 	std::string thisline;
 	bool found = 0;
-	int tdtype = 1;
+	int tdtype = 0;
 	while ( std::getline(file, thisline) && ! found ){
 		__To_Upper__(thisline);
 		if ( thisline == "ROTYPE" ){
@@ -200,7 +200,7 @@ int readRO(){
 			ss >> tdtype;
 		}
 	}
-	if ( tdtype != 1 && tdtype != 2 ) throw std::runtime_error("Invalid two-determinant ROKS type!");
+	if ( tdtype != 0 && tdtype != 1 && tdtype != 2 ) throw std::runtime_error("Invalid two-determinant ROKS type!");
 	return tdtype;
 }
 

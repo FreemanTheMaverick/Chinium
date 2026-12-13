@@ -140,14 +140,14 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 				Ccanos[type] = Ct * es.eigenvectors();
 				epss[type] = es.eigenvalues();
 			}
-			Eigen::MatrixXd Ccano = scf->couple(Ccanos)[0];
+			Eigen::MatrixXd Ccano(nbasis, nbasis);
+			Ccano.leftCols(Np + Na + Nb) = scf->couple(Ccanos)[0];
 			{
 				Eigen::HouseholderQR<Eigen::MatrixXd> qr(Ssqrt * Ccano);
 				const Eigen::MatrixXd C_perp = (Ssqrtinv * qr.householderQ()).rightCols(Nv);
 				const Eigen::MatrixXd Fv = C_perp.transpose() * Fs[0] * C_perp;
 				es.compute(Fv);
 				Ccano_virs[0] = C_perp * es.eigenvectors();
-				Ccano.resize(nbasis, nbasis);
 				Ccano.rightCols(Nv) = Ccano_virs[0];
 				eps_virs[0] = es.eigenvalues();
 			}
@@ -174,6 +174,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 					const double FJi = Fmodiags[J](i) * Jscale;
 					const double FJj = Fmodiags[J](j) * Jscale;
 					A(i, j) = std::abs(FIj + FJi - FIi - FJj);
+					if ( A(i, j) < 0.1 ) A(i, j) = 0.1;
 				}
 			}
 			Ks = { A.topLeftCorner(Np + Na + Nb, Np + Na + Nb) };
@@ -201,6 +202,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 				for ( int o = 0; o < scf->Norbs[type]; o++ ){
 					for ( int v = scf->Norbs[type]; v < nbasis; v++ ){
 						A(o, v) = A(v, o) = 2 * std::abs( eps(v) - eps(o) );
+						if ( A(o, v) < 0.1 ) A(o, v) = A(v, o) = 0.1;
 					}
 				}
 				Ls[type] = A.bottomLeftCorner(nbasis - scf->Norbs[type], scf->Norbs[type]);

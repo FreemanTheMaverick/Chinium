@@ -77,8 +77,8 @@ SCF::SCF(){
 	if ( basis.empty() ){
 		std::printf("Basis set is not specified; Reusing the coordinates in existent mwfn file %s.\n", mwfnName.c_str());
 	}else{
-		basis = path + "/BasisSet/" + basis;
-		pseudo = path + "/BasisSet/" + pseudo;
+		basis = path + "/BasisSets/" + basis + ".gbs";
+		if ( ! pseudo.empty() ) pseudo = path + "/BasisSets/" + pseudo + ".ecp";
 		std::printf(
 			"Reading basis set file %s and %s ...\n",
 			basis.c_str(), pseudo.c_str()
@@ -93,6 +93,15 @@ SCF::SCF(){
 
 	if ( readWfnType() == -1 ) wfntype = mwfn.Wfntype;
 	else wfntype = mwfn.Wfntype = readWfnType();
+	if ( mwfn.Orbitals.empty() ){
+		mwfn.Orbitals.resize(wfntype == 0 ? 1 : 2);
+		for ( std::vector<libmwfn::Orbital>& orbitals : mwfn.Orbitals ){
+			orbitals.resize(mwfn.getNumBasis());
+			for ( libmwfn::Orbital& orbital : orbitals ){
+				orbital.Coeff.resize(mwfn.getNumBasis());
+			}
+		}
+	}
 
 	// Grid, exchange-correlation functional and initial guess
 	const std::string grid_str = readGrid();
@@ -132,7 +141,7 @@ SCF::SCF(){
 		const int n = total_nuclear_charges - charge;
 		if ( ! ( 
 			n >= a + b - 2 &&
-			a > 1 && b > 1 &&
+			a >= 1 && b >= 1 &&
 			( n - a - b + 2 ) % 2 == 0
 		) ) throw std::runtime_error("Inconsistent number of electrons!");
 		if ( mwfn.Wfntype == 0 ){
@@ -176,11 +185,15 @@ SCF::SCF(){
 		else twodettype = 0;
 		std::printf("RO type: %d\n", twodettype); // 0 - Normal RO; 1 - 2D Type I; 2 - 2D Type II
 
-		if ( ( Norbs[1] == 0 && Norbs[2] == 0 ) || twodettype == 2 ) xc.Spin = 1;
-		else xc.Spin = 2;
+		if ( ( Norbs[1] == 0 && Norbs[2] == 0 ) || twodettype == 2 ){
+			xc.Spin = 1;
+			grid.setSpin(1);
+		}else{
+			xc.Spin = 2;
+			grid.setSpin(2);
+		}
 
 		if ( twodettype == 1 ) grid2 = grid;
-		else if ( twodettype == 2 ) grid.setSpin(1);
 
 		if ( twodettype == 0 ) Coupling = getCouplingCoefficient({ Norbs[1], Norbs[2] })[1][0];
 		else Coupling = 0;

@@ -1,12 +1,12 @@
 #pragma once
 
+#include <array>
 #include <string>
-#include <tuple>
 #include <vector>
 
 std::string readGuess();
 
-std::tuple<std::string, std::string> readBasisSet();
+std::array<std::string, 2> readBasisSet();
 
 int readWfnType();
 
