@@ -3,6 +3,7 @@
 #include <string>
 #include <algorithm>
 #include <vector>
+#include <tuple>
 
 #include "../Macro.h"
 #include "../main.h"

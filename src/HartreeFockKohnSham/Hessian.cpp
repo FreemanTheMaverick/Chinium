@@ -122,8 +122,9 @@ void SCF::Calculate2(){
 		Hessian[i][j] -= 2 * dWs[i].cwiseProduct(int2c1e->OverlapGrads[j]).sum();
 		if ( i != j ) Hessian[j][i] -= 2 * dWs[i].cwiseProduct(int2c1e->OverlapGrads[j]).sum();
 	}
-
-	for ( int i = 0; i < 3 * natoms; i++ ) for ( int j = 0; j < 3 * natoms; j++ ){
-		this->Hessian(i, j) += Hessian[i][j];
+	for ( int i = 0; i < natoms; i++ ) for ( int t = 0; t < 3; t++ ){
+		for ( int j = 0; j < natoms; j++ ) for ( int s = 0; s < 3; s++ ){
+			this->Hessian(i, t, j, s) += Hessian[i][j];
+		}
 	}
 }

@@ -1,3 +1,6 @@
+#include <vector>
+#include <tuple>
+
 #include "GrandCanonical.h"
 #include "ReadInput.h"
 

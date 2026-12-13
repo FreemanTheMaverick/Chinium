@@ -4,6 +4,7 @@
 #include <tuple>
 #include <algorithm>
 #include <vector>
+#include <array>
 
 #include "../Macro.h"
 #include "../main.h"

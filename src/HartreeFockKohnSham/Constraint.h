@@ -5,9 +5,28 @@
 #include <array>
 #include <Maniverse/Manifold/Manifold.h>
 
-#include "Determinant.h"
-
 namespace HartreeFockKohnSham{
+
+class ObjDeterminant: public Maniverse::Function{ public:
+	Eigen::MatrixXd C0;
+	Eigen::MatrixXd C;
+	Eigen::MatrixXd C0tC;
+	Eigen::MatrixXd C0tCinv;
+
+	int rank = 0;
+	double beta = 0.0;
+
+	Eigen::VectorXd u0, v0;
+	Eigen::MatrixXd u0v0t;
+	Eigen::MatrixXd U0, V0;
+
+	ObjDeterminant() = default;
+	ObjDeterminant(Eigen::MatrixXd C0);
+
+	void Calculate(std::vector<Eigen::MatrixXd> C_, std::vector<int> derivatives) override;
+
+	std::vector<Eigen::MatrixXd> Hessian(std::vector<Eigen::MatrixXd> X_) const override;
+};
 
 class Cons0: public Maniverse::Function{ public:
 	std::array<int, 3> Norbs;

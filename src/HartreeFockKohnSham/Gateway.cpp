@@ -5,7 +5,6 @@
 
 #include "../Macro.h"
 #include "../main.h"
-#include "../Gateway.h"
 #include "../Integral.h"
 #include "../Grid.h"
 #include "../ExchangeCorrelation.h"

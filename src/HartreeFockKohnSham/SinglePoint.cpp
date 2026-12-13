@@ -88,7 +88,7 @@ void SCF::Calculate0(){
 	const double nuc_nuc_energy = std::get<0>(mwfn.NuclearRepulsion());
 
 	std::vector<Eigen::MatrixXd> Zs(mwfn.Orbitals.size());
-	for ( int set = 0; set < mwfn.Orbitals.size(); set++ ){
+	for ( int set = 0; set < (int)mwfn.Orbitals.size(); set++ ){
 		Zs[set].resize(mwfn.getNumBasis(), mwfn.getNumBasis());
 		Zs[set] <<
 			mwfn.getCoefficientMatrix({.Set=set, .OccUpper=2, .OccLower=2}),
@@ -196,7 +196,7 @@ void SCF::Calculate0(){
 
 	// Save results
 	Energy = scf_energy + nuc_nuc_energy;
-	for ( int set = 0; set < Zs.size(); set++ ){
+	for ( int set = 0; set < (int)Zs.size(); set++ ){
 		mwfn.setCoefficientMatrix(Zs[set], {.Set = set});
 		mwfn.setEnergy(epss[set], {.Set = set});
 		mwfn.setOccupation(occs[set], {.Set = set});
@@ -216,7 +216,7 @@ void SCF::Calculate0(){
 	const auto [Evals, Evecs] = Maniverse::Lanczos(M, stable, 0, lower_ptrs.size() > 0, 1);
 	if ( Evals[0] > 0 ) return;
 	std::printf("Non-positive curvature:\n");
-	for ( int set = 0; set < Zs.size(); set++ ){
+	for ( int set = 0; set < (int)Zs.size(); set++ ){
 		std::printf("Orbital set %d:\n", set);
 		const Eigen::MatrixXd C = (
 			mwfn.Wfntype == 0 ?

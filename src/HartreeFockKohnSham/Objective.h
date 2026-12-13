@@ -32,11 +32,15 @@ class ObjBase: public Maniverse::Function{ public:
 class ObjLBFGS : public ObjBase{ public:
 	std::vector<Eigen::MatrixXd> Ksqrts, Lsqrts, Ksqrtinvs, Lsqrtinvs;
 
+	using ObjBase::ObjBase;
+
 	void Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> derivatives) override;
 };
 
 class ObjNewtonBase : public ObjBase{ public:
     std::vector<Eigen::MatrixXd> Kinvs, Linvs;
+
+	using ObjBase::ObjBase;
 
 	virtual void Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> derivatives) override;
 
@@ -46,6 +50,8 @@ class ObjNewtonBase : public ObjBase{ public:
 };
 
 class ObjNewton : public ObjNewtonBase{ public:
+	using ObjNewtonBase::ObjNewtonBase;
+
 	void Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> derivatives) override;
 
     std::vector<Eigen::MatrixXd> DensityHessian(std::vector<Eigen::MatrixXd> dDs) const override;
@@ -53,6 +59,8 @@ class ObjNewton : public ObjNewtonBase{ public:
 
 class ObjARH : public ObjNewtonBase{ public:
     AugmentedRoothaanHall arh = AugmentedRoothaanHall(20, 1);
+
+	using ObjNewtonBase::ObjNewtonBase;
 
 	void Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> derivatives) override;
 

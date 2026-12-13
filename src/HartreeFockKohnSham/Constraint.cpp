@@ -3,8 +3,9 @@
 #include <array>
 #include <Maniverse/Manifold/Manifold.h>
 
-#include "Determinant.h"
 #include "Constraint.h"
+
+namespace HartreeFockKohnSham{
 
 ObjDeterminant::ObjDeterminant(Eigen::MatrixXd C0) : C0(C0){
 	C.resize(C0.rows(), C0.cols());
@@ -69,8 +70,6 @@ std::vector<Eigen::MatrixXd> ObjDeterminant::Hessian(std::vector<Eigen::MatrixXd
 	}
 	return { Eigen::MatrixXd::Zero(C0.rows(), C0.cols()) };
 }
-
-namespace HartreeFockKohnSham{
 
 Cons0::Cons0(
 	std::array<int, 3> Norbs,
