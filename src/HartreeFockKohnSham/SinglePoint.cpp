@@ -219,19 +219,15 @@ void SCF::Calculate0(){
 	std::printf("Non-positive curvature:\n");
 	for ( int set = 0; set < (int)Zs.size(); set++ ){
 		std::printf("Orbital set %d:\n", set);
-		const Eigen::MatrixXd C = (
-			mwfn.Wfntype == 0 ?
-			Zs[set].leftCols(Norbs[0] + Norbs[1] + Norbs[2]) :
-			Zs[set].leftCols(Norbs[set + 1])
-		);
-		const Eigen::MatrixXd Y = int2c1e->Overlap * C;
 		const Eigen::Map<const Eigen::MatrixXd> X = MV_constBlock(Evecs[0], set, M.BlockParameters);
-		Eigen::MatrixXd Omega =  X * Y.transpose() - Y * X.transpose() + Y * ( Y.transpose() * X ) * Y.transpose();
+		Eigen::MatrixXd rotations = Zs[set].transpose() * int2c1e->Overlap * X;
+		rotations.diagonal().setZero();
 		for ( int i = 0; i < 3; i++ ){
 			int maxRow, maxCol;
-			Omega.cwiseAbs().maxCoeff(&maxRow, &maxCol);
-			std::printf("%d <-> %d  % f\n", maxCol, maxRow, Omega(maxRow, maxCol));
-			Omega(maxRow, maxCol) = Omega(maxCol, maxRow) = 0;
+			rotations.cwiseAbs().maxCoeff(&maxRow, &maxCol);
+			std::printf("MO %d <-> %d  % f\n", maxRow, maxCol, rotations(maxRow, maxCol));
+			rotations(maxRow, maxCol) = 0;
+			if ( maxRow < rotations.cols() ) rotations(maxCol, maxRow) = 0;
 		}
 	}
 }
