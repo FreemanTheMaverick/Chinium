@@ -48,8 +48,7 @@ void Job::PostProcess1(){
 	std::printf("Total gradient:\n");
 	for ( int iatom = 0; iatom < mwfn.getNumCenters(); iatom++ ){
 		std::printf(
-			"| %d %20.12f %20.12f %20.12f\n",
-			libmwfn::Z2Name[mwfn.Centers[iatom].Index],
+			"| %20.12f %20.12f %20.12f\n",
 			Gradient(iatom, 0), Gradient(iatom, 1), Gradient(iatom, 2)
 		);
 	}

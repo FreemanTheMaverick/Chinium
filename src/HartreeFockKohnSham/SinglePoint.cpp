@@ -57,18 +57,18 @@ static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix 
 #define __Make_Iterate__\
 	std::vector<std::shared_ptr<Maniverse::Manifold>> flags;\
 	std::vector<Maniverse::Function*> lower_ptrs;\
+	std::vector<std::unique_ptr<Maniverse::Function>> lower_uptrs;\
 	if ( mwfn.Wfntype == 0 ){\
 		Maniverse::Flag flag(Zs[0].leftCols(Norbs[0] + Norbs[1] + Norbs[2]), int2c1e->Overlap);\
 		std::vector<int> space = {};\
 		for ( int Norb : Norbs ) if ( Norb ) space.push_back(Norb);\
 		flag.setBlockParameters(space);\
 		flags = {flag.Share()};\
-		std::vector<std::unique_ptr<Maniverse::Function>> lower_uptrs;\
 		for ( std::vector<Eigen::MatrixXd>& lower : lowers ){\
 			if ( twodettype == 0 ){\
-				lower_uptrs.push_back(std::make_unique<Maniverse::Function>(Cons0(Norbs, int2c1e->Overlap, lower)));\
+				lower_uptrs.push_back(std::make_unique<Cons0>(Cons0(Norbs, int2c1e->Overlap, lower)));\
 			}else{\
-				lower_uptrs.push_back(std::make_unique<Maniverse::Function>(Cons12(Norbs[0], int2c1e->Overlap, lower)));\
+				lower_uptrs.push_back(std::make_unique<Cons12>(Cons12(Norbs[0], int2c1e->Overlap, lower)));\
 			}\
 		}\
 		for ( std::unique_ptr<Maniverse::Function>& lower_uptr : lower_uptrs ) lower_ptrs.push_back(lower_uptr.get());\

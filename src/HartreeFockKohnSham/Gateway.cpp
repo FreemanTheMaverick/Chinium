@@ -132,6 +132,7 @@ SCF::SCF(){
 	int total_nuclear_charges = 0;
 	for ( libmwfn::Center& center : mwfn.Centers ) total_nuclear_charges += center.Nuclear_charge;
 	if ( guess == "READ" ){
+		mwfn.Orbitals = libmwfn::Mwfn(mwfnName).Orbitals;
 		Norbs[0] = mwfn.getNumOrbitals({.Type = 0, .OccUpper = 2, .OccLower = 2});
 		Norbs[1] = mwfn.getNumOrbitals({.Type = 1, .OccUpper = 1, .OccLower = 1});
 		Norbs[2] = mwfn.getNumOrbitals({.Type = 2, .OccUpper = 1, .OccLower = 1});
@@ -149,29 +150,29 @@ SCF::SCF(){
 		}else{
 			Norbs = { 0, ( n + a - b ) / 2, ( n - a + b ) / 2 };
 		}
-	}
-	if ( wfntype == 0 ){
-		int orb = 0;
-		for ( int space = 0; space < 3; space++ ){
-			for ( int this_orb = 0; this_orb < Norbs[space]; this_orb++, orb++ ){
-				mwfn.Orbitals[0][orb].Occ = Occ[space];
-				mwfn.Orbitals[0][orb].Type = space;
-			}
-		}
-		for ( ; orb < mwfn.getNumOrbitals({.Set = 0}); orb++ ){
-			mwfn.Orbitals[0][orb].Occ = 0;
-			mwfn.Orbitals[0][orb].Type = 0;
-		}
-	}else{
-		for ( int space = 1; space < 3; space++ ){
+		if ( wfntype == 0 ){
 			int orb = 0;
-			for ( ; orb < Norbs[space]; orb++ ){
-				mwfn.Orbitals[space - 1][orb].Occ = 1;
-				mwfn.Orbitals[space - 1][orb].Type = space;
+			for ( int space = 0; space < 3; space++ ){
+				for ( int this_orb = 0; this_orb < Norbs[space]; this_orb++, orb++ ){
+					mwfn.Orbitals[0][orb].Occ = Occ[space];
+					mwfn.Orbitals[0][orb].Type = space;
+				}
 			}
-			for ( ; orb < mwfn.getNumOrbitals({.Set = space - 1}); orb++ ){
-				mwfn.Orbitals[space - 1][orb].Occ = 0;
-				mwfn.Orbitals[space - 1][orb].Type = space;
+			for ( ; orb < mwfn.getNumOrbitals({.Set = 0}); orb++ ){
+				mwfn.Orbitals[0][orb].Occ = 0;
+				mwfn.Orbitals[0][orb].Type = 0;
+			}
+		}else{
+			for ( int space = 1; space < 3; space++ ){
+				int orb = 0;
+				for ( ; orb < Norbs[space]; orb++ ){
+					mwfn.Orbitals[space - 1][orb].Occ = 1;
+					mwfn.Orbitals[space - 1][orb].Type = space;
+				}
+				for ( ; orb < mwfn.getNumOrbitals({.Set = space - 1}); orb++ ){
+					mwfn.Orbitals[space - 1][orb].Occ = 0;
+					mwfn.Orbitals[space - 1][orb].Type = space;
+				}
 			}
 		}
 	}
@@ -180,6 +181,7 @@ SCF::SCF(){
 	mwfn.Overlap = int2c1e->Overlap;
 	mwfn.Orthogonalize("Lowdin");
 
+	if ( mwfn.Wfntype != 0 ) throw std::runtime_error("Orthogonality-constrained SCF only supports spin-restricted lower states!");
 	if ( wfntype == 0 ){
 		if ( Norbs[1] == 1 && Norbs[2] == 1 ) twodettype = readRO();
 		else twodettype = 0;
@@ -193,11 +195,10 @@ SCF::SCF(){
 		lowers.clear();
 		for ( const std::string& lower_mwfn_str : lower_mwfn_strs ){
 			libmwfn::Mwfn lower_mwfn(lower_mwfn_str);
-			mwfn.Orthogonalize("Gram-Schmidt");
-			if ( mwfn.Wfntype != 0 && mwfn.Wfntype != 2 ) throw std::runtime_error("Orthogonality-constrained SCF only supports spin-restricted lower states!");
-			const Eigen::MatrixXd Cd = mwfn.getCoefficientMatrix({.Set=0, .Type=0, .OccUpper=2, .OccLower=2});
-			const Eigen::MatrixXd Ca = mwfn.getCoefficientMatrix({.Set=0, .Type=1, .OccUpper=1, .OccLower=1});
-			const Eigen::MatrixXd Cb = mwfn.getCoefficientMatrix({.Set=0, .Type=2, .OccUpper=1, .OccLower=1});
+			lower_mwfn.Orthogonalize("Gram-Schmidt");
+			const Eigen::MatrixXd Cd = lower_mwfn.getCoefficientMatrix({.Set=0, .Type=0, .OccUpper=2, .OccLower=2});
+			const Eigen::MatrixXd Ca = lower_mwfn.getCoefficientMatrix({.Set=0, .Type=1, .OccUpper=1, .OccLower=1});
+			const Eigen::MatrixXd Cb = lower_mwfn.getCoefficientMatrix({.Set=0, .Type=2, .OccUpper=1, .OccLower=1});
 			if ( Ca.cols() == 0 && Cb.cols() == 0 ) lowers.push_back({ Cd });
 			else{
 				Eigen::MatrixXd Ca_(mwfn.getNumBasis(), Cd.cols() + Ca.cols());

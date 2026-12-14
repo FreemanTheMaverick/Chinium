@@ -86,9 +86,9 @@ Cons0::Cons0(
 void Cons0::Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> derivatives){
 	std::array<Eigen::MatrixXd, 2> Cs = {
 		Cs_[0].leftCols(Norbs[0] + Norbs[1]),
-		Cs_[0].leftCols(Norbs[0] + Norbs[2])
+		Eigen::MatrixXd::Zero(nbasis, Norbs[0] + Norbs[2])
 	};
-	Cs[1].rightCols(Norbs[2]);
+	Cs[1] << Cs[0].leftCols(Norbs[0]), Cs[0].rightCols(Norbs[2]);
 	for ( int i = 0; i < (int)lower.size(); i++ ){
 		lower[i].Calculate({Cs[i]}, derivatives);
 	}
@@ -111,9 +111,9 @@ void Cons0::Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> derivat
 std::vector<Eigen::MatrixXd> Cons0::Hessian(std::vector<Eigen::MatrixXd> dCs_) const{
 	std::array<Eigen::MatrixXd, 2> dCs = {
 		dCs_[0].leftCols(Norbs[0] + Norbs[1]),
-		dCs_[0].leftCols(Norbs[0] + Norbs[2])
+		Eigen::MatrixXd::Zero(nbasis, Norbs[0] + Norbs[2])
 	};
-	dCs[1].rightCols(Norbs[2]) = dCs_[0].rightCols(Norbs[2]);
+	dCs[1] << dCs_[0].leftCols(Norbs[0]), dCs_[0].rightCols(Norbs[2]);
 	Eigen::MatrixXd cons_hess = Eigen::MatrixXd::Zero(nbasis, dCs_[0].cols());
 	if ( lower.size() == 1 ) cons_hess = lower[0].Hessian({dCs[0]})[0];
 	else{
