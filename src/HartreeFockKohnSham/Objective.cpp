@@ -180,6 +180,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 			Ks = { A.topLeftCorner(Np + Na + Nb, Np + Na + Nb) };
 			Ls = { A.bottomLeftCorner(Nv, Np + Na + Nb) };
 		}else{
+			Ls.resize(3);
 			for ( int type = 1; type < 3; type++ ){
 				epss[type].resize(nbasis);
 
@@ -269,29 +270,79 @@ void ObjNewton::Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> der
 std::vector<Eigen::MatrixXd> ObjNewton::DensityHessian(std::vector<Eigen::MatrixXd> dDs) const{
 	const auto [J, Kd, Ka, Kb] = scf->int4c2e->ContractInts(dDs[0], dDs[1], dDs[2], nthreads, 0);
 	std::vector<Eigen::MatrixXd> dFs(3, Eigen::MatrixXd::Zero(nbasis, nbasis));
-	for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
-		dFs[type] =
-			type == 0 ? ( J - Kd - 0.5 * Ka - 0.5 * Kb ).eval() :
-			type == 1 ? ( J - Kd - Ka + scf->Coupling * Kb ).eval() :
-			/* type == 2 ? */ ( J - Kd - Kb + scf->Coupling * Ka ).eval();
+	if ( scf->twodettype == 0 ){
+		for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
+			dFs[type] =
+				type == 0 ? ( J - Kd - 0.5 * Ka - 0.5 * Kb ).eval() :
+				type == 1 ? ( J - Kd - Ka + scf->Coupling * Kb ).eval() :
+				/* type == 2 ? */ ( J - Kd - Kb + scf->Coupling * Ka ).eval();
+		}
+	}else{
+		const std::vector<Eigen::MatrixXd> dFhfMs = {
+			J - Kd - 0.5 * ( Ka + Kb ),
+			J - Kd - Ka,
+			J - Kd - Kb
+		};
+		const std::vector<Eigen::MatrixXd> dFhfTs = {
+			J - Kd - 0.5 * ( Ka + Kb ),
+			J - Kd - Ka - Kb,
+			J - Kd - Ka - Kb
+		};
+		for ( int type = 0; type < 3; type++ ){
+			dFs[type] = 2 * dFhfMs[type] - dFhfTs[type];
+		}
 	}
 
 	if (scf->xc){
-		std::vector<std::vector<Eigen::MatrixXd>> dDab(2, {Eigen::MatrixXd::Zero(nbasis, nbasis)});
-		for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
-			if ( type == 0 || type == 1 ) dDab[0][0] += dDs[type];
-			if ( type == 0 || type == 2 ) dDab[1][0] += dDs[type];
-		}
-		if ( scf->Norbs[0] && !scf->Norbs[1] && !scf->Norbs[2] ) dDab = {{ 2 * dDab[0][0] }};
-		scf->grid.getDensityU(dDab);
-		const std::vector<std::vector<Eigen::MatrixXd>> dFxcab = scf->grid.template getFockU<u_t>();
-		if ( scf->Norbs[0] && !scf->Norbs[1] && !scf->Norbs[2] ){
-			dFs[0] += dFxcab[0][0];
-		}else for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
-			dFs[type] +=
-				type == 0 ? ( ( dFxcab[0][0] + dFxcab[1][0] ) / 2 ).eval() :
-				type == 1 ? dFxcab[0][0] :
-				/* type == 2 ? */ dFxcab[1][0];
+		if ( scf->twodettype == 0 ){
+			std::vector<std::vector<Eigen::MatrixXd>> dDab(2, {Eigen::MatrixXd::Zero(nbasis, nbasis)});
+			for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
+				if ( type == 0 || type == 1 ) dDab[0][0] += dDs[type];
+				if ( type == 0 || type == 2 ) dDab[1][0] += dDs[type];
+			}
+			if ( scf->Norbs[0] && !scf->Norbs[1] && !scf->Norbs[2] ) dDab = {{ 2 * dDab[0][0] }};
+			scf->grid.getDensityU(dDab);
+			const std::vector<std::vector<Eigen::MatrixXd>> dFxcab = scf->grid.template getFockU<u_t>();
+			if ( scf->Norbs[0] && !scf->Norbs[1] && !scf->Norbs[2] ){
+				dFs[0] += dFxcab[0][0];
+			}else for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
+				dFs[type] +=
+					type == 0 ? ( ( dFxcab[0][0] + dFxcab[1][0] ) / 2 ).eval() :
+					type == 1 ? dFxcab[0][0] :
+					/* type == 2 ? */ dFxcab[1][0];
+			}
+		}else if ( scf->twodettype == 1 ){
+			scf->grid.getDensityU({
+				{ dDs[0] + dDs[1] },
+				{ dDs[0] + dDs[2] }
+			});
+			const std::vector<std::vector<Eigen::MatrixXd>> dFxcMs = scf->grid.template getFockU<u_t>();
+			scf->grid2.getDensityU({
+				{ dDs[0] + dDs[1] + dDs[2] },
+				{ dDs[0] }
+			});
+			const std::vector<std::vector<Eigen::MatrixXd>> dFxcTs = scf->grid2.template getFockU<u_t>();
+			const std::vector<Eigen::MatrixXd> dGxcMs = {
+				0.5 * ( dFxcMs[0][0] + dFxcMs[1][0] ),
+				dFxcMs[0][0],
+				dFxcMs[1][0]
+			};
+			const std::vector<Eigen::MatrixXd> dGxcTs = {
+				0.5 * ( dFxcTs[0][0] + dFxcTs[1][0] ),
+				dFxcTs[0][0],
+				dFxcTs[0][0]
+			};
+			for ( int type = 0; type < 3; type++ ){
+				dFs[type] += 2 * dGxcMs[type] - dGxcTs[type];
+			}
+		}else{
+			scf->grid.getDensityU({
+				{ 2 * dDs[0] + dDs[1] + dDs[2] }
+			});
+			const Eigen::MatrixXd dGxc = scf->grid.template getFockU<u_t>()[0][0];
+			for ( int type = 0; type < 3; type++ ){
+				dFs[type] += dGxc;
+			}
 		}
 	}
 	return dFs;

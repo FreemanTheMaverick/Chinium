@@ -185,16 +185,6 @@ SCF::SCF(){
 		else twodettype = 0;
 		std::printf("RO type: %d\n", twodettype); // 0 - Normal RO; 1 - 2D Type I; 2 - 2D Type II
 
-		if ( ( Norbs[1] == 0 && Norbs[2] == 0 ) || twodettype == 2 ){
-			xc.Spin = 1;
-			grid.setSpin(1);
-		}else{
-			xc.Spin = 2;
-			grid.setSpin(2);
-		}
-
-		if ( twodettype == 1 ) grid2 = grid;
-
 		if ( twodettype == 0 ) Coupling = getCouplingCoefficient({ Norbs[1], Norbs[2] })[1][0];
 		else Coupling = 0;
 		std::printf("Restricted open-shell spin-coupling factor: %f\n", Coupling);
@@ -218,6 +208,15 @@ SCF::SCF(){
 			}
 		}
 	}
+
+	if ( ( Norbs[1] == 0 && Norbs[2] == 0 ) || twodettype == 2 ){
+		xc.Spin = 1;
+		grid.setSpin(1);
+	}else{
+		xc.Spin = 2;
+		grid.setSpin(2);
+	}
+	if ( twodettype == 1 ) grid2 = grid;
 
 	int4c2e = std::make_shared<Int4C2E>(mwfn, 1, -1);
 	if (xc) int4c2e->EXX = xc.EXX;

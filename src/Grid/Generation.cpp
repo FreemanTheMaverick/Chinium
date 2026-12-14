@@ -261,11 +261,11 @@ Grid::Grid(libmwfn::Mwfn* mwfn, std::string grid, int nthreads, int output){
 		SubGrid& subgrid = subgrids[i] = SubGrid(batches[i]);
 		subgrid.MWFN = mwfn;
 		if ( mwfn->Orbitals.size() == 2 ) subgrid.Spin = 2;
-		else{
+		else if ( ! mwfn->Orbitals.empty() ){
 			subgrid.Spin = 1;
 			for ( libmwfn::Orbital& orbital : mwfn->Orbitals[0] )
 				if ( orbital.Type != 0 ) subgrid.Spin = 2;
-		}
+		}else subgrid.Spin = mwfn->Wfntype == 2 ? 2 : 1;
 		subgrid.NumGrids = subgrid.W.dimension(0);
 		subgrid.BasisList.resize(mwfn->getNumBasis()); for ( int k = 0; k < mwfn->getNumBasis(); k++ ) subgrid.BasisList[k] = k;
 		subgrid.getAO(2);
