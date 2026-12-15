@@ -36,7 +36,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 		}
 		Value = 0;
 		const auto [J, Kd, Ka, Kb] = scf->int4c2e->ContractInts(Ds[0], Ds[1], Ds[2], nthreads, 1);
-		if ( scf->twodettype == 0 ){
+		if ( scf->rotype == 0 ){
 			for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
 				const Eigen::MatrixXd Fhf = (
 					type == 0 ? ( Hcore + J - Kd - 0.5 * Ka - 0.5 * Kb ).eval() :
@@ -73,7 +73,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 				Value += 0.5 * Occ[type] * Ds[type].cwiseProduct( Hcore + Fs[type] ).sum();
 			}
 			if (scf->xc){
-				if ( scf->twodettype == 1 ){
+				if ( scf->rotype == 1 ){
 					scf->grid.getDensity({ Ds[0] + Ds[1], Ds[0] + Ds[2] });
 					scf->grid2.getDensity({ Ds[0] + Ds[1] + Ds[2], Ds[0] });
 					scf->xc.Evaluate("ev", scf->grid);
@@ -90,7 +90,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 
 	if ( std::count(derivatives.begin(), derivatives.end(), 1) ){
 		// Gradient
-		if ( scf->twodettype == 0 && scf->xc ){
+		if ( scf->rotype == 0 && scf->xc ){
 			const std::vector<Eigen::MatrixXd> Fxcab = scf->grid.getFock();
 			if ( scf->Norbs[0] && !scf->Norbs[1] && !scf->Norbs[2] ){
 				Fs[0] += Fxcab[0];
@@ -101,7 +101,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 					/* type == 2 ? */ Fxcab[1]
 				);
 			}
-		}else if ( scf->twodettype == 1 && scf->xc ){
+		}else if ( scf->rotype == 1 && scf->xc ){
 			std::vector<Eigen::MatrixXd> GxcMs = scf->grid.getFock();
 			GxcMs = {
 				0.5 * ( GxcMs[0] + GxcMs[1] ),
@@ -117,7 +117,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> C_s, std::vector<int> deriv
 			for ( int type = 0; type < 3; type++ ){
 				Fs[type] += 2 * GxcMs[type] - GxcTs[type];
 			}
-		}else if ( scf->twodettype == 2 && scf->xc ){
+		}else if ( scf->rotype == 2 && scf->xc ){
 			const Eigen::MatrixXd Gxc = scf->grid.getFock()[0];
 			for ( int type = 0; type < 3; type++ ){
 				Fs[type] += Gxc;
@@ -263,14 +263,14 @@ void ObjNewton::Calculate(std::vector<Eigen::MatrixXd> Cs_, std::vector<int> der
 	ObjNewtonBase::Calculate(Cs_, derivatives);
 	if ( std::count(derivatives.begin(), derivatives.end(), 2) && scf->xc ){
 		scf->xc.Evaluate("f", scf->grid);
-		if ( scf->twodettype == 1 ) scf->xc.Evaluate("f", scf->grid2);
+		if ( scf->rotype == 1 ) scf->xc.Evaluate("f", scf->grid2);
 	}
 }
 
 std::vector<Eigen::MatrixXd> ObjNewton::DensityHessian(std::vector<Eigen::MatrixXd> dDs) const{
 	const auto [J, Kd, Ka, Kb] = scf->int4c2e->ContractInts(dDs[0], dDs[1], dDs[2], nthreads, 0);
 	std::vector<Eigen::MatrixXd> dFs(3, Eigen::MatrixXd::Zero(nbasis, nbasis));
-	if ( scf->twodettype == 0 ){
+	if ( scf->rotype == 0 ){
 		for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
 			dFs[type] =
 				type == 0 ? ( J - Kd - 0.5 * Ka - 0.5 * Kb ).eval() :
@@ -294,7 +294,7 @@ std::vector<Eigen::MatrixXd> ObjNewton::DensityHessian(std::vector<Eigen::Matrix
 	}
 
 	if (scf->xc){
-		if ( scf->twodettype == 0 ){
+		if ( scf->rotype == 0 ){
 			std::vector<std::vector<Eigen::MatrixXd>> dDab(2, {Eigen::MatrixXd::Zero(nbasis, nbasis)});
 			for ( int type = 0; type < 3; type++ ) if ( scf->Norbs[type] ){
 				if ( type == 0 || type == 1 ) dDab[0][0] += dDs[type];
@@ -311,7 +311,7 @@ std::vector<Eigen::MatrixXd> ObjNewton::DensityHessian(std::vector<Eigen::Matrix
 					type == 1 ? dFxcab[0][0] :
 					/* type == 2 ? */ dFxcab[1][0];
 			}
-		}else if ( scf->twodettype == 1 ){
+		}else if ( scf->rotype == 1 ){
 			scf->grid.getDensityU({
 				{ dDs[0] + dDs[1] },
 				{ dDs[0] + dDs[2] }

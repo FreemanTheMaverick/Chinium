@@ -16,7 +16,7 @@ extern const std::array<int, 3> Occ;
 
 class SCF : public Job{ public:
 	int wfntype = 0;
-	int twodettype = 0;
+	int rotype = 0;
 	double Coupling = 0;
 	std::array<int, 3> Norbs;
 	std::vector<std::vector<Eigen::MatrixXd>> lowers;

@@ -65,7 +65,7 @@ static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix 
 		flag.setBlockParameters(space);\
 		flags = {flag.Share()};\
 		for ( std::vector<Eigen::MatrixXd>& lower : lowers ){\
-			if ( twodettype == 0 ){\
+			if ( rotype == 0 ){\
 				lower_uptrs.push_back(std::make_unique<Cons0>(Cons0(Norbs, int2c1e->Overlap, lower)));\
 			}else{\
 				lower_uptrs.push_back(std::make_unique<Cons12>(Cons12(Norbs[0], int2c1e->Overlap, lower)));\
@@ -106,7 +106,7 @@ void SCF::Calculate0(){
 	std::vector<Eigen::VectorXd> occs(Zs.size(), Eigen::VectorXd::Zero(mwfn.getNumBasis()));
 	std::vector<Eigen::VectorXd> types(Zs.size(), Eigen::VectorXd::Zero(mwfn.getNumBasis()));
 	if ( scftype == "DIIS" ){
-		if ( mwfn.Wfntype == 0 && ( Norbs[1] != 0 || Norbs[2] != 0 || twodettype != 0 ) )
+		if ( mwfn.Wfntype == 0 && ( Norbs[1] != 0 || Norbs[2] != 0 || rotype != 0 ) )
 			throw std::runtime_error("DIIS is not implemented for restricted open-shell or two-determinant SCF!");
 		auto [diis_energy, diis_epsilons, diis_orbitals] = DIIS_SCF(this, Zs, 1);
 		scf_energy = diis_energy;
