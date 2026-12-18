@@ -107,9 +107,9 @@ SCF::SCF(){
 	const std::string grid_str = readGrid();
 	const std::string method = readMethod();
 	if ( method != "HF" ){
+		grid = Grid(&mwfn, grid_str, nthreads, 1);
 		if ( grid.SubGridBatches[0][0]->NumGrids == 0 ) throw std::runtime_error("For DFT, you must specify the grid!");
 		xc.Read(method, 1);
-		grid = Grid(&mwfn, grid_str, nthreads, 1);
 		grid.setType( xc.Family == "LDA" ? 0 : xc.Family == "GGA" ? 1 : 2 );
 		grid.getAO(0, 1);
 	}
