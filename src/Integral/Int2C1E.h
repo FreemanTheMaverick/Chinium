@@ -9,32 +9,10 @@
 #include <stdexcept>
 #include <libmwfn.h>
 
-namespace libint2 {
-	enum class Operator;
-	class Engine;
-	class BasisSet;
-}
+#include "Integral.h"
 
-class Int2C1E{ public:
-	libint2::Operator op;
-	bool geom_dependent;
-	int dim = 1;
-
-	int natoms;
-	std::vector<int> shell2atom;
-	int nbasis;
-	std::vector<int> shell2bf;
-
-	std::unique_ptr<libint2::BasisSet> obs;
-	Int2C1E();
-	Int2C1E(std::vector<libmwfn::Center>& centers);
-	virtual ~Int2C1E();
-	Int2C1E(const Int2C1E&) = delete;
-	Int2C1E& operator=(const Int2C1E&) = delete;
-	Int2C1E(Int2C1E&&) noexcept;
-	Int2C1E& operator=(Int2C1E&&) noexcept;
-
-	virtual void setParams(libint2::Engine& /* engine */) const{};
+class Int2C1E : public Integral{ public:
+	using Integral::Integral;
 
 	Eigen::Tensor<double, 3> Int;
 	void calcInt();
@@ -71,9 +49,10 @@ class SAP : public Int2C1E{ public:
 	void setParams(libint2::Engine& engine) const override;
 };
 
-class Coulomb : public Int2C1E{ public:
-	Coulomb() = default;
-	Coulomb(std::vector<libmwfn::Center>& centers);
+class Coulomb2 : public Int2C1E{ public:
+	Coulomb2() = default;
+	Coulomb2(std::vector<libmwfn::Center>& centers);
+	void setParams(libint2::Engine& engine) const override;
 };
 
 class GridNuclear : public Int2C1E{ public:

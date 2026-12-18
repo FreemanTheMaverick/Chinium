@@ -14,45 +14,6 @@
 
 #include "Int2C1E.h"
 
-Int2C1E::Int2C1E(){
-	op = libint2::Operator::overlap;
-	obs = nullptr;
-}
-
-Int2C1E::~Int2C1E() = default;
-Int2C1E::Int2C1E(Int2C1E&&) noexcept = default;
-Int2C1E& Int2C1E::operator=(Int2C1E&&) noexcept = default;
-
-Int2C1E::Int2C1E(std::vector<libmwfn::Center>& centers){
-	natoms = (int)centers.size();
-	std::vector<libint2::Shell> libint2shells = {};
-	shell2atom = {};
-	int iatom = 0;
-	for ( libmwfn::Center& center : centers ){
-		for ( libmwfn::Shell& shell : center.Shells ){
-			const int l = std::abs(shell.Type);
-			const bool pure = ( shell.Type < 0 );
-			libint2::svector<double> exponents = {};
-			libint2::svector<double> coefficients = {};
-			for ( int i = 0; i < shell.getNumPrims(); i++ ){
-				exponents.push_back(shell.Exponents[i]);
-				coefficients.push_back(shell.Coefficients[i]);
-			}
-			libint2shells.push_back(libint2::Shell(\
-					exponents, {{l, pure, coefficients}}, {
-						center.Coordinates[0],
-						center.Coordinates[1],
-						center.Coordinates[2]
-					}, 1
-			));
-			shell2atom.push_back(iatom);
-		}
-		iatom++;
-	}
-	obs = std::make_unique<libint2::BasisSet>(libint2shells);
-	nbasis = libint2::nbf(*obs);
-}
-
 void Int2C1E::calcInt(){
 	const auto start = __now__;
 	libint2::initialize();
@@ -282,14 +243,20 @@ void SAP::setParams(libint2::Engine& engine) const{
 	engine.set_params(std::make_tuple(data_sap, libint2charges));
 };
 
-Coulomb::Coulomb(std::vector<libmwfn::Center>& centers) : Int2C1E(centers){
+Coulomb2::Coulomb2(std::vector<libmwfn::Center>& centers) : Int2C1E(centers){
 	op = libint2::Operator::coulomb;
 	geom_dependent = 0;
 	dim = 1;
 }
+
+void Coulomb2::setParams(libint2::Engine& engine) const{
+	engine.set(libint2::BraKet::xs_xs);
+}
+
 GridNuclear::GridNuclear(std::vector<libmwfn::Center>& centers) : Int2C1E(centers){
 	op = libint2::Operator::nuclear;
-	geom_dependent = 0; dim = 1;
+	geom_dependent = 0;
+	dim = 1;
 }
 
 void GridNuclear::setParams(libint2::Engine& engine) const{
