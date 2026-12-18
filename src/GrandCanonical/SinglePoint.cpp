@@ -64,7 +64,7 @@ static std::tuple<int, int, int> Regularize(Eigen::VectorXd& occ, double thresho
 		Eigen::VectorXd PV(V.size());\
 		MV_Block(PV, 0, bp) = Preconditioner(\
 			this_obj->C_oa_cano, this_obj->C_v, this_obj->_K_, this_obj->_L_,\
-			gcscf->int2c1e->Overlap * MV_constBlock(V, 0, bp)\
+			gcscf->overlap.getMat() * MV_constBlock(V, 0, bp)\
 		);\
 		if ( bp.size() > 1 ) MV_Block(PV, 1, bp) = MV_constBlock(V, 1, bp);\
 		return PV;\
@@ -114,7 +114,7 @@ void GCSCF::Calculate0(){
 
 		RESTART:
 		std::tie(No, Na, Nv) = Regularize(all_occ, Eta);
-		Maniverse::Flag flag(C.leftCols(No + Na), int2c1e->Overlap);
+		Maniverse::Flag flag(C.leftCols(No + Na), overlap.getMat());
 		std::vector<int> spaces;
 		if ( No > 0 ) spaces.push_back(No);
 		for ( int i = 0; i < Na; i++ ) spaces.push_back(1);

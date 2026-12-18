@@ -19,10 +19,10 @@ static std::function<double (double)> SafeInverse = [](double x){
 };
 
 ObjBase::ObjBase(GCSCF* gcscf, int output): gcscf(gcscf), output(output){
-	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(gcscf->int2c1e->Overlap);
+	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(gcscf->overlap.getMat());
 	Ssqrt = es.operatorSqrt();
 	Ssqrtinv = es.operatorInverseSqrt();
-	Hcore = gcscf->int2c1e->Kinetic + gcscf->int2c1e->Nuclear;
+	Hcore = gcscf->kinetic.getMat() + gcscf->nuclear.getMat();
 	nbasis = Ssqrt.rows();
 }
 
@@ -81,7 +81,7 @@ void ObjBase::Calculate(std::vector<Eigen::MatrixXd> X, std::vector<int> derivat
 			Gradient.push_back( GradOcc1 + GradOcc2 );
 		}
 
-		Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::MatrixXd> generalized_eigensolver(F, gcscf->int2c1e->Overlap);
+		Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::MatrixXd> generalized_eigensolver(F, gcscf->overlap.getMat());
 		Eps_oav = generalized_eigensolver.eigenvalues();
 
 		Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> eigensolver;

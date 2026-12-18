@@ -5,6 +5,7 @@ CXX            = __CXX__
 # --- Paths to Dependencies ---
 EIGEN3_PATH    = __EIGEN3__
 # Eigen3: The path where you can find "Eigen/", "signature_of_eigen3_matrix_library" and "unsupported/".
+BOOST_PATH     = __BOOST__
 LIBINT2_PATH   = __LIBINT2__
 # LIBINT2: The path where you can find "include/", "lib/" and "share/".
 LIBXC_PATH     = __LIBXC__
@@ -29,6 +30,7 @@ DEPS        = $(OBJECTS:.o=.d)
 # Using -isystem for external libraries suppresses warnings from their headers
 # Added -MMD -MP to generate dependency files (.d)
 CPPFLAGS    = -isystem $(EIGEN3_PATH) \
+              -isystem $(BOOST_PATH) \
               -isystem $(LIBINT2_PATH)/include \
               -isystem $(LIBXC_PATH)/include \
               -isystem $(LIBECPINT_PATH)/include \
@@ -38,15 +40,15 @@ CPPFLAGS    = -isystem $(EIGEN3_PATH) \
               -DEIGEN_MAX_ALIGN_BYTES=64 \
               -MMD -MP # Generate dependency files
 
-CXXFLAGS    = -std=c++2a \
-			  -O3 -fopenmp -march=native \
-			  -Wall -Wextra -Wpedantic -Wno-array-bounds
+CXXFLAGS    = -std=c++20 \
+              -O3 -fopenmp -march=native \
+              -Wall -Wextra -Wpedantic -Wno-array-bounds
 
 # Linker Flags (apply to the final linking step)
 # -L flags specify paths for the *linker* to search during the build
 # -Wl,-rpath, flags embed paths into the executable for the *runtime dynamic linker*
 LDFLAGS     = -L$(LIBINT2_PATH)/lib \
-			  -L$(LIBINT2_PATH)/lib64 \
+              -L$(LIBINT2_PATH)/lib64 \
               -L$(LIBXC_PATH)/lib \
               -L$(LIBXC_PATH)/lib64 \
               -L$(LIBECPINT_PATH)/lib \

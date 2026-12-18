@@ -10,10 +10,10 @@
 namespace HartreeFockKohnSham{
 
 ObjBase::ObjBase(SCF* scf): scf(scf){
-	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(scf->int2c1e->Overlap);
+	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(scf->overlap.getMat());
 	Ssqrt = es.operatorSqrt();
 	Ssqrtinv = es.operatorInverseSqrt();
-	Hcore = scf->int2c1e->Kinetic + scf->int2c1e->Nuclear;
+	Hcore = scf->kinetic.getMat() + scf->nuclear.getMat();
 	nbasis = Ssqrt.rows();
 	for ( int type = 0; type < 3; type++ ){
 		Cs.push_back(Eigen::MatrixXd::Zero(nbasis, scf->Norbs[type]));

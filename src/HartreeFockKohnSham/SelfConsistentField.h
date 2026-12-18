@@ -20,7 +20,9 @@ class SCF : public Job{ public:
 	double Coupling = 0;
 	std::array<int, 3> Norbs;
 	std::vector<std::vector<Eigen::MatrixXd>> lowers;
-	std::shared_ptr<Int2C1E> int2c1e;
+	Overlap overlap;
+	Kinetic kinetic;
+	Nuclear nuclear;
 	std::shared_ptr<Int4C2E> int4c2e;
 	ExchangeCorrelation xc;
 	Grid grid, grid2;

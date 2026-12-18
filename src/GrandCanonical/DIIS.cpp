@@ -25,14 +25,14 @@ std::tuple<
 		const std::vector<Eigen::VectorXd>& initial_occupations,
 		const std::vector<Eigen::MatrixXd>& initial_orbitals,
 		int output){
-	const int nbasis = gcscf->int2c1e->Overlap.rows();
+	const int nbasis = gcscf->overlap.getMat().rows();
 	const bool restricted = gcscf->mwfn.Wfntype == 0;
 	const int nsets = restricted ? 1 : 2;
 	const double spin_occ = restricted ? 2. : 1.;
 	const double T = gcscf->Temperature;
 	const double Mu = gcscf->ChemicalPotential;
-	const Eigen::MatrixXd& S = gcscf->int2c1e->Overlap;
-	const Eigen::MatrixXd Hcore = gcscf->int2c1e->Kinetic + gcscf->int2c1e->Nuclear;
+	const Eigen::MatrixXd& S = gcscf->overlap.getMat();
+	const Eigen::MatrixXd Hcore = gcscf->kinetic.getMat() + gcscf->nuclear.getMat();
 
 	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> overlap_solver(S);
 	const Eigen::MatrixXd sinvsqrt = overlap_solver.operatorInverseSqrt();

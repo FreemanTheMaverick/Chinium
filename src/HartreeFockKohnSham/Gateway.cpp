@@ -88,8 +88,9 @@ SCF::SCF(){
 	mwfn.NormalizeBasis(1);
 
 	// One-electron integrals
-	int2c1e = std::make_shared<Int2C1E>(mwfn);
-	int2c1e->CalculateIntegrals(0, 1);
+	overlap = Overlap(mwfn.Centers); overlap.calcInt();
+	kinetic = Kinetic(mwfn.Centers); kinetic.calcInt();
+	nuclear = Nuclear(mwfn.Centers); nuclear.calcInt();
 
 	if ( readWfnType() == -1 ) wfntype = mwfn.Wfntype;
 	else wfntype = mwfn.Wfntype = readWfnType();
@@ -125,7 +126,7 @@ SCF::SCF(){
 	if ( guess == "READ" ) std::printf("Reusing the orbitals in existent mwfn file %s.\n", mwfnName.c_str());
 	else if ( guess == "SAP" ){
 		std::printf("Using SAP guess.\n");
-		GuessSCF(mwfn, *int2c1e, grid, "SAP", 1);
+		GuessSCF(mwfn, kinetic.getMat() + nuclear.getMat(), overlap.getMat(), grid, "SAP", 1);
 	}else std::printf("Unsupported guess method %s!\n", guess.c_str());
 
 	// Numbers of electrons
@@ -178,7 +179,7 @@ SCF::SCF(){
 	}
 
 	// Orthogonalize orbitals
-	mwfn.Overlap = int2c1e->Overlap;
+	mwfn.Overlap = overlap.getMat();
 	mwfn.Orthogonalize("Lowdin");
 
 	if ( mwfn.Wfntype != 0 ) throw std::runtime_error("Orthogonality-constrained SCF only supports spin-restricted lower states!");

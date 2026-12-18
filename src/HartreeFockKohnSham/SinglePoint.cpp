@@ -17,10 +17,10 @@
 
 namespace HartreeFockKohnSham{
 
-static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix K, EigenMatrix L, EigenMatrix SV){
-	EigenMatrix Omega = U.transpose() * SV;
+static Eigen::MatrixXd Preconditioner(Eigen::MatrixXd U, Eigen::MatrixXd Uperp, Eigen::MatrixXd K, Eigen::MatrixXd L, Eigen::MatrixXd SV){
+	Eigen::MatrixXd Omega = U.transpose() * SV;
 	Omega = Omega.cwiseProduct(K);
-	EigenMatrix Kappa = Uperp.transpose() * SV;
+	Eigen::MatrixXd Kappa = Uperp.transpose() * SV;
 	Kappa = Kappa.cwiseProduct(L);
 	return ( U * Omega + Uperp * Kappa ).eval();
 }
@@ -34,7 +34,7 @@ static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix 
 			scf->couple(this_obj->Ccanos)[0],\
 			this_obj->Ccano_virs[0],\
 			this_obj->_K_[0], this_obj->_L_[0],\
-			scf->int2c1e->Overlap * MV_constBlock(V, 0, bp)\
+			scf->overlap.getMat() * MV_constBlock(V, 0, bp)\
 		);\
 		return PV;\
 	};\
@@ -47,7 +47,7 @@ static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix 
 			MV_Block(PV, i, bp) = Preconditioner(\
 				Eigen::MatrixXd::Zero(bp[i][1], bp[i][2]), this_obj->Ccano_virs[i + 1],\
 				Eigen::MatrixXd::Zero(bp[i][2], bp[i][2]), this_obj->_L_[i + 1],\
-				scf->int2c1e->Overlap * MV_constBlock(V, i, bp)\
+				scf->overlap.getMat() * MV_constBlock(V, i, bp)\
 			);\
 		}\
 		return PV;\
@@ -59,23 +59,23 @@ static EigenMatrix Preconditioner(EigenMatrix U, EigenMatrix Uperp, EigenMatrix 
 	std::vector<Maniverse::Function*> lower_ptrs;\
 	std::vector<std::unique_ptr<Maniverse::Function>> lower_uptrs;\
 	if ( mwfn.Wfntype == 0 ){\
-		Maniverse::Flag flag(Zs[0].leftCols(Norbs[0] + Norbs[1] + Norbs[2]), int2c1e->Overlap);\
+		Maniverse::Flag flag(Zs[0].leftCols(Norbs[0] + Norbs[1] + Norbs[2]), overlap.getMat());\
 		std::vector<int> space = {};\
 		for ( int Norb : Norbs ) if ( Norb ) space.push_back(Norb);\
 		flag.setBlockParameters(space);\
 		flags = {flag.Share()};\
 		for ( std::vector<Eigen::MatrixXd>& lower : lowers ){\
 			if ( rotype == 0 ){\
-				lower_uptrs.push_back(std::make_unique<Cons0>(Cons0(Norbs, int2c1e->Overlap, lower)));\
+				lower_uptrs.push_back(std::make_unique<Cons0>(Cons0(Norbs, overlap.getMat(), lower)));\
 			}else{\
-				lower_uptrs.push_back(std::make_unique<Cons12>(Cons12(Norbs[0], int2c1e->Overlap, lower)));\
+				lower_uptrs.push_back(std::make_unique<Cons12>(Cons12(Norbs[0], overlap.getMat(), lower)));\
 			}\
 		}\
 		for ( std::unique_ptr<Maniverse::Function>& lower_uptr : lower_uptrs ) lower_ptrs.push_back(lower_uptr.get());\
 	}else{\
-		Maniverse::Flag flag1(Zs[0].leftCols(Norbs[1]), int2c1e->Overlap);\
+		Maniverse::Flag flag1(Zs[0].leftCols(Norbs[1]), overlap.getMat());\
 		flag1.setBlockParameters({Norbs[1]});\
-		Maniverse::Flag flag2(Zs[1].leftCols(Norbs[2]), int2c1e->Overlap);\
+		Maniverse::Flag flag2(Zs[1].leftCols(Norbs[2]), overlap.getMat());\
 		flag2.setBlockParameters({Norbs[2]});\
 		flags = {flag1.Share(), flag2.Share()};\
 	}\
@@ -220,7 +220,7 @@ void SCF::Calculate0(){
 	for ( int set = 0; set < (int)Zs.size(); set++ ){
 		std::printf("Orbital set %d:\n", set);
 		const Eigen::Map<const Eigen::MatrixXd> X = MV_constBlock(Evecs[0], set, M.BlockParameters);
-		Eigen::MatrixXd rotations = Zs[set].transpose() * int2c1e->Overlap * X;
+		Eigen::MatrixXd rotations = Zs[set].transpose() * overlap.getMat() * X;
 		rotations.diagonal().setZero();
 		for ( int i = 0; i < 3; i++ ){
 			int maxRow, maxCol;

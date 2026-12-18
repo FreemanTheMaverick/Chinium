@@ -14,11 +14,11 @@ std::tuple<double, std::vector<Eigen::VectorXd>, std::vector<Eigen::MatrixXd>> D
 		SCF* scf,
 		const std::vector<Eigen::MatrixXd>& initial_orbitals,
 		int output){
-	const int nbasis = scf->int2c1e->Overlap.rows();
+	const int nbasis = scf->overlap.getMat().rows();
 	const bool restricted = scf->mwfn.Wfntype == 0;
 	const int nsets = restricted ? 1 : 2;
-	const Eigen::MatrixXd& S = scf->int2c1e->Overlap;
-	const Eigen::MatrixXd Hcore = scf->int2c1e->Kinetic + scf->int2c1e->Nuclear;
+	const Eigen::MatrixXd& S = scf->overlap.getMat();
+	const Eigen::MatrixXd Hcore = scf->kinetic.getMat() + scf->nuclear.getMat();
 
 	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> overlap_solver(S);
 	const Eigen::MatrixXd sinvsqrt = overlap_solver.operatorInverseSqrt();

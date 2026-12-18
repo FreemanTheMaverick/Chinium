@@ -10,7 +10,6 @@
 #include <libmwfn.h>
 
 #include "../Macro.h"
-#include "../Integral/Int2C1E.h"
 #include "../Grid/Grid.h"
 #include "SAP.h"
 
@@ -74,7 +73,7 @@ EigenMatrix SuperpositionAtomicPotential(std::vector<libmwfn::Center>& centers, 
 	return Fsap;
 }
 
-void GuessSCF(libmwfn::Mwfn& mwfn, Int2C1E& int2c1e, Grid& grid, std::string guess, const bool output){
+void GuessSCF(libmwfn::Mwfn& mwfn, EigenMatrix Hcore, EigenMatrix S, Grid& grid, std::string guess, const bool output){
 	EigenMatrix V = EigenZero(mwfn.getNumBasis(), mwfn.getNumBasis());
 	bool potential = 0;
 	if ( guess == "SAP" ){
@@ -88,7 +87,7 @@ void GuessSCF(libmwfn::Mwfn& mwfn, Int2C1E& int2c1e, Grid& grid, std::string gue
 
 	if (potential){
 		Eigen::GeneralizedSelfAdjointEigenSolver<EigenMatrix> solver;
-		solver.compute(int2c1e.Kinetic + int2c1e.Nuclear + V, int2c1e.Overlap);
+		solver.compute(Hcore + V, S);
 		const EigenMatrix C = solver.eigenvectors();
 		const EigenMatrix eps = solver.eigenvalues();
 		for ( int iset = 0; iset < (int)mwfn.Orbitals.size(); iset++ ){
