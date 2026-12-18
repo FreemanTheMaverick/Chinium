@@ -11,7 +11,6 @@
 
 #include "ReadInput.h"
 #include "SelfConsistentField.h"
-#include "GuessSCF.h"
 
 const std::array<int, 3> Occ = {2, 1, 1};
 
@@ -106,27 +105,29 @@ SCF::SCF(){
 
 	// Grid, exchange-correlation functional and initial guess
 	const std::string grid_str = readGrid();
-	grid = Grid(&mwfn, grid_str, nthreads, 1);
 	const std::string method = readMethod();
-	const std::string guess = readGuess();
-	if ( method != "HF" || guess == "SAP" ){
-		if ( grid.SubGridBatches[0][0]->NumGrids == 0 ) throw std::runtime_error("For DFT and SAP, you must specify the grid!");
-		if ( method != "HF" ){
-			xc.Read(method, 1);
-			grid.setType( xc.Family == "LDA" ? 0 : xc.Family == "GGA" ? 1 : 2 );
-			grid.getAO(0, 1);
-		}else{
-			grid.setType(0);
-			grid.getAO(0, 1); // For SAP initial guess.
-			grid.setType(-1);
-		}
+	if ( method != "HF" ){
+		if ( grid.SubGridBatches[0][0]->NumGrids == 0 ) throw std::runtime_error("For DFT, you must specify the grid!");
+		xc.Read(method, 1);
+		grid = Grid(&mwfn, grid_str, nthreads, 1);
+		grid.setType( xc.Family == "LDA" ? 0 : xc.Family == "GGA" ? 1 : 2 );
+		grid.getAO(0, 1);
 	}
 
 	// Guessed orbitals
+	const std::string guess = readGuess();
 	if ( guess == "READ" ) std::printf("Reusing the orbitals in existent mwfn file %s.\n", mwfnName.c_str());
 	else if ( guess == "SAP" ){
 		std::printf("Using SAP guess.\n");
-		GuessSCF(mwfn, kinetic.getMat() + nuclear.getMat(), overlap.getMat(), grid, "SAP", 1);
+		SAP sap(mwfn.Centers); sap.calcInt();
+		Eigen::GeneralizedSelfAdjointEigenSolver<EigenMatrix> solver;
+		solver.compute(kinetic.getMat() + sap.getMat(), overlap.getMat());
+		const EigenMatrix C = solver.eigenvectors();
+		const EigenMatrix eps = solver.eigenvalues();
+		for ( int iset = 0; iset < (int)mwfn.Orbitals.size(); iset++ ){
+			mwfn.setCoefficientMatrix(C, {.Set=iset});
+			mwfn.setEnergy(eps, {.Set=iset});
+		}
 	}else std::printf("Unsupported guess method %s!\n", guess.c_str());
 
 	// Numbers of electrons
